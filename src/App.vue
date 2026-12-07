@@ -15,8 +15,8 @@
       <section v-if="config.header" class="first-line">
         <div v-cloak class="container">
           <div class="logo">
-            <a href="#">
-              <img v-if="config.logo" :src="config.logo" alt="dashboard logo" />
+            <a v-if="config.logo" href="#">
+              <img :src="config.logo" alt="dashboard logo" />
             </a>
             <i v-if="config.icon" :class="config.icon"></i>
           </div>
@@ -28,6 +28,7 @@
       </section>
 
       <Navbar
+        v-show="showNavbar"
         :open="showMenu"
         :links="config.links"
         @navbar-toggle="showMenu = !showMenu"
@@ -46,10 +47,10 @@
         />
 
         <SearchInput
-          class="navbar-item is-inline-block-mobile"
+          v-if="showNavbar"
+          class="navbar-item"
           :hotkey="searchHotkey()"
           @input="filterServices($event)"
-          @search-focus="showMenu = true"
           @search-open="navigateToFirstService"
           @search-cancel="filterServices()"
         />
@@ -156,6 +157,9 @@ export default {
     configurationNeeded: function () {
       return (this.loaded && !this.services) || this.configNotFound;
     },
+    showNavbar: function () {
+      return this.config.navbar ?? Boolean(this.config.links);
+    },
   },
   created: async function () {
     this.buildDashboard();
@@ -173,6 +177,7 @@ export default {
       }
     },
     buildDashboard: async function () {
+      this.showMenu = false;
       const build = ++this.builds;
       const page = window.location.hash.substring(1) || "default";
       const defaults = parse(defaultConfig);
@@ -184,7 +189,9 @@ export default {
           configs.push(await this.getConfig(`assets/${page}.yml`));
         }
         configNotFound = configs.includes(null);
-        config = Object.assign({}, ...configs);
+        config = Object.assign({}, ...configs, {
+          defaults: Object.assign({}, ...configs.map((c) => c?.defaults)),
+        });
       } catch (error) {
         console.log(error);
         config = this.handleErrors("⚠️ Error loading configuration", error);
