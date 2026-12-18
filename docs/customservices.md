@@ -105,6 +105,7 @@ Badges are removed with the `hide` option, using the keys listed in each service
 
 > [!TIP]
 > **Auto refresh of the card data**: cards refresh on the `updateIntervalMs` interval, set globally or per service; `false` or `0` turns it off.
+> Updates pause while the tab is hidden. When you come back, cards whose interval has passed refresh right away, others keep their schedule.
 > Docuseal, Gitea, Matrix, OliveTin, TrueNAS Scale, Vaultwarden and Wallabag only read a version, so they are fetched once and never polled.
 
 ## AdGuard Home
