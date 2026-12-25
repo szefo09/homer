@@ -1,5 +1,5 @@
 <template>
-  <Generic :item="item" :status="reachabilityStatus()">
+  <Generic :item="item" :badges="[connectionBadge()]">
     <template #subtitle>
       <div class="netgear-layout">
         <div class="netgear-grid">
@@ -21,13 +21,15 @@
             class="netgear-toggle"
             :class="{
               enabled: autoResetPort1 === true,
-              disabled: autoResetPort1 === false
+              disabled: autoResetPort1 === false,
             }"
             :disabled="autoResetPort1 === null || autoResetBusy"
             :aria-pressed="autoResetPort1 === true"
-            :title="autoResetPort1 === true
-              ? 'Wyłącz automatyczny reset Portu 1'
-              : 'Włącz automatyczny reset Portu 1'"
+            :title="
+              autoResetPort1 === true
+                ? 'Wyłącz automatyczny reset Portu 1'
+                : 'Włącz automatyczny reset Portu 1'
+            "
             @click="toggleAutoReset"
           >
             <span class="netgear-toggle-knob"></span>
@@ -37,11 +39,16 @@
             class="netgear-auto-state"
             :class="{
               on: autoResetPort1 === true,
-              off: autoResetPort1 === false
+              off: autoResetPort1 === false,
             }"
           >
-            {{ autoResetPort1 === true ? "ON" :
-               autoResetPort1 === false ? "OFF" : "?" }}
+            {{
+              autoResetPort1 === true
+                ? "ON"
+                : autoResetPort1 === false
+                  ? "OFF"
+                  : "?"
+            }}
           </span>
         </div>
       </div>

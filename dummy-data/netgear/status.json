@@ -1,0 +1,14 @@
+{
+  "ports": {
+    "1": { "status": "on", "connection_speed": 1000 },
+    "2": { "status": "on", "connection_speed": 1000 },
+    "3": { "status": "on", "connection_speed": 100 },
+    "4": { "status": "on", "connection_speed": 1000 },
+    "5": { "status": "off", "connection_speed": 0 },
+    "6": { "status": "off", "connection_speed": 0 },
+    "7": { "status": "off", "connection_speed": 0 },
+    "8": { "status": "on", "connection_speed": 10 }
+  },
+  "auto_reset_port1": true,
+  "updated_at": "2025-05-02T12:00:00Z"
+}
