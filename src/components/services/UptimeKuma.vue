@@ -4,11 +4,20 @@
 
 <script>
 import service from "@/mixins/service.js";
+import { displayPercent } from "@/utils/format.js";
 
 const PAGE_STATE = {
   good: "online",
   warn: "warning",
   bad: "offline",
+  maintenance: "maintenance",
+};
+
+const BEAT_STATE = {
+  0: "offline",
+  1: "online",
+  2: "warning",
+  3: "maintenance",
 };
 
 export default {
@@ -27,25 +36,45 @@ export default {
       if (!this.incident) {
         return "";
       }
-      return this.incident.incident == null ? this.pageStatus : "bad";
+      return this.activeIncident ? "bad" : this.pageStatus;
+    },
+    activeIncident: function () {
+      return this.incident?.incident ?? this.incident?.incidents?.[0];
     },
     status: function () {
       if (this.serverError) {
         return this.reachabilityStatus();
       }
-      return (
-        this.state && {
-          state: PAGE_STATE[this.state],
-          label: `${this.uptime}%`,
-        }
-      );
+      if (this.item.monitorId) {
+        return this.monitorStatus;
+      }
+      return this.state
+        ? { state: PAGE_STATE[this.state], label: displayPercent(this.uptime) }
+        : null;
+    },
+    monitorStatus: function () {
+      if (!this.heartbeat) {
+        return null;
+      }
+      const beat = this.lastHeartBeatList[this.item.monitorId];
+      if (!beat) {
+        return { state: "unknown", label: "no data" };
+      }
+      return {
+        state: BEAT_STATE[beat.status] ?? "unknown",
+        label: displayPercent(
+          this.heartbeat.uptimeList[`${this.item.monitorId}_24`] * 100,
+        ),
+      };
     },
     lastHeartBeatList: function () {
       let result = {};
 
       for (let id in this.heartbeat.heartbeatList) {
         let index = this.heartbeat.heartbeatList[id].length - 1;
-        result[id] = this.heartbeat.heartbeatList[id][index];
+        if (index >= 0) {
+          result[id] = this.heartbeat.heartbeatList[id][index];
+        }
       }
 
       return result;
@@ -54,14 +83,16 @@ export default {
       if (!this.heartbeat) {
         return "";
       }
-      if (Object.keys(this.heartbeat.heartbeatList).length === 0) {
+      if (Object.keys(this.lastHeartBeatList).length === 0) {
         return "";
       }
       let result = "good";
       let hasUp = false;
       for (let id in this.lastHeartBeatList) {
         let beat = this.lastHeartBeatList[id];
-        if (beat.status == 1) {
+        if (beat.status == 3) {
+          return "maintenance";
+        } else if (beat.status == 1) {
           hasUp = true;
         } else {
           result = "warn";
@@ -73,11 +104,11 @@ export default {
       return result;
     },
     statusMessage: function () {
-      if (!this.incident) {
+      if (this.serverError || !this.incident) {
         return "";
       }
-      if (this.incident.incident) {
-        return this.incident.incident.title;
+      if (this.activeIncident) {
+        return this.activeIncident.title;
       }
 
       let message;
@@ -91,6 +122,9 @@ export default {
         case "bad":
           message = "Degraded Service";
           break;
+        case "maintenance":
+          message = "Under Maintenance";
+          break;
         default:
           message = "Unknown service status";
       }
@@ -98,29 +132,45 @@ export default {
     },
     uptime: function () {
       if (!this.heartbeat) {
-        return 0;
+        return null;
       }
-      const data = Object.values(this.heartbeat.uptimeList);
+      let data = [];
+      for (let id in this.lastHeartBeatList) {
+        data.push(this.heartbeat.uptimeList[id + "_24"]);
+      }
       const percent = data.reduce((a, b) => a + b, 0) / data.length || 0;
-      return (percent * 100).toFixed(1);
+      return percent * 100;
     },
   },
   methods: {
     fetchData: function () {
       const now = Date.now();
-
-      return this.load(
-        this.fetch(`/api/status-page/${this.slug}?cachebust=${now}`).then(
-          (incident) => {
-            this.incident = incident;
-          },
-        ),
+      const requests = [
         this.fetch(
           `/api/status-page/heartbeat/${this.slug}?cachebust=${now}`,
         ).then((heartbeat) => {
           this.heartbeat = heartbeat;
+          if (
+            this.item.monitorId &&
+            !Object.hasOwn(heartbeat.heartbeatList, this.item.monitorId)
+          ) {
+            throw new Error(
+              `No monitor with id "${this.item.monitorId}" on status page "${this.slug}"`,
+            );
+          }
         }),
-      );
+      ];
+      if (!this.item.monitorId) {
+        requests.push(
+          this.fetch(`/api/status-page/${this.slug}?cachebust=${now}`).then(
+            (incident) => {
+              this.incident = incident;
+            },
+          ),
+        );
+      }
+
+      return this.load(...requests);
     },
   },
 };

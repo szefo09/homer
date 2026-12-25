@@ -1,6 +1,6 @@
 <template>
-  <Generic :item="item" :badges="badges">
-    <template #subtitle>
+  <Generic :item="item" :status="reachabilityStatus()" :badges="badges">
+    <template v-if="!serverError && dl !== null" #subtitle>
       <span class="is-family-monospace mr-3">
         <i class="fas fa-download"></i>
         {{ downRate }}
@@ -43,7 +43,6 @@ export default {
           tone: "neutral",
           cap: false,
         },
-        this.connectionBadge(),
       ];
     },
   },

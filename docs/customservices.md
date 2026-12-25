@@ -8,18 +8,20 @@ Each service integration has different requirements and may need additional conf
 > Your `config.yml` file is exposed at `/assets/config.yml` via HTTP. Any sensitive information (like API keys)
 > in this file is visible to anyone who can access your Homer instance. Only include API keys if your Homer
 > instance is protected by authentication or access controls **or use a proxy like [`CORSair`](https://github.com/bastienwirtz/corsair)
->  to inject your credentials safely**, using environment variable on the server side.
+> to inject your credentials safely**, using environment variable on the server side.
 
 Available services are located in `src/components/`:
 
 - [Common options](#common-options)
 - [AdGuard Home](#adguard-home)
 - [Authelia](#authelia)
+- [Bazarr](#bazarr)
 - [Beszel](#beszel)
 - [CopyToClipboard](#copy-to-clipboard)
 - [Docuseal](#docuseal)
 - [Docker Socket Proxy](#docker-socket-proxy)
 - [Emby / Jellyfin](#emby--jellyfin)
+- [EVCC](#evcc)
 - [FreshRSS](#freshrss)
 - [Gatus](#gatus)
 - [Gitea / Forgejo](#gitea--forgejo)
@@ -30,6 +32,7 @@ Available services are located in `src/components/`:
 - [Home Assistant](#home-assistant)
 - [Immich](#immich)
 - [Jellystat](#jellystat)
+- [JSON](#json)
 - [Lidarr, Prowlarr, Sonarr, Readarr and Radarr](#lidarr-prowlarr-sonarr-readarr-and-radarr)
 - [LibrisLog](#librislog)
 - [Linkding](#linkding)
@@ -37,8 +40,10 @@ Available services are located in `src/components/`:
 - [Mealie](#mealie)
 - [Medusa](#medusa)
 - [Memos](#memos)
+- [Minecraft](#minecraft)
 - [Miniflux](#miniflux)
 - [Mylar](#mylar)
+- [Navidrome](#navidrome)
 - [NetAlertx](#netalertx)
 - [Nextcloud](#nextcloud)
 - [OctoPrint / Moonraker](#octoprintmoonraker)
@@ -65,6 +70,7 @@ Available services are located in `src/components/`:
 - [Traefik](#traefik)
 - [Transmission](#transmission)
 - [TrueNas Scale](#truenas-scale)
+- [UniFi](#unifi)
 - [Uptime Kuma](#uptime-kuma)
 - [Vaultwarden](#vaultwarden)
 - [Wallabag](#wallabag)
@@ -85,7 +91,7 @@ Available services are located in `src/components/`:
 - name: "My Service"
   type: "<type>"
   logo: "assets/tools/sample.png" # Optional
-  url: https://my-service.url # Optional: Card link and API base url unless 'endpoint' is provided (see below) 
+  url: https://my-service.url # Optional: Card link and API base url unless 'endpoint' is provided (see below)
   endpoint: https://my-service-api.url # Optional: alternative base URL used to fetch service data when necessary.
   useCredentials: false # Optional: Override global proxy.useCredentials configuration.
   headers: # Optional: Per-item headers, layered over (and overriding) proxy.headers. A card setting the same header wins over both.
@@ -96,13 +102,14 @@ If a subtitle is provided, (using the `subtitle` configuration key), **it will o
 
 Every smart card uses the same layout: icon, name and subtitle, a **status chip** on the right, **badges** along the top, and the `quick` links and `tag` sharing the bottom. A card only shows the parts it has data for.
 
-- **Status chip**: green is healthy, red down, amber needs attention, pulsing green busy, grey unknown. Nothing shows until the first request settles.
+- **Status chip**: green is healthy, red down, amber needs attention, pulsing green busy, pulsing blue maintenance, grey unknown. Nothing shows until the first request settles.
 - **Badges**: blue activity, green healthy totals, amber warnings, red errors, purple a secondary count, grey a plain total. Zero is hidden, and `?` means the API was unreachable. Hover one for its meaning. Counts above 99 read `99+`, unless the exact figure matters (a photo library, a device total).
 
-Badges are removed with the `hide` option, using the keys listed in each service's section below. Every card that talks to an API also offers `serverError`, for the `?` badge.
+Badges are removed with the `hide` option, using the keys listed in each service's section below. `serverError` is the `?` badge.
 
 > [!TIP]
 > **Auto refresh of the card data**: cards refresh on the `updateIntervalMs` interval, set globally or per service; `false` or `0` turns it off.
+> Updates pause while the tab is hidden. When you come back, cards whose interval has passed refresh right away, others keep their schedule.
 > Docuseal, Gitea, Matrix, OliveTin, TrueNAS Scale, Vaultwarden and Wallabag only read a version, so they are fetched once and never polled.
 
 ## AdGuard Home
@@ -118,8 +125,8 @@ Displays AdGuard Home protection status and blocked query statistics.
 
 > **Note**: If AdGuard Home’s web user is password-protected, you must pass Authorization HTTP header along with all requests. It can be done using a proxy or adding the following to the item configuration:
 >
-> ```yaml  
-> headers:  
+> ```yaml
+> headers:
 >   Authorization: "Basic <base64-encoded for username:password>"
 > ```
 
@@ -137,6 +144,21 @@ Displays who is signed in to [Authelia](https://www.authelia.com/): the account'
 ```
 
 The card checks the Authelia session of the browser viewing Homer, so Authelia has to be under the same domain as Homer: on a subpath (`endpoint: /authelia`), or on a subdomain such as `auth.` next to `homer.`. On a subdomain, set `useCredentials: true`, otherwise the session cookie isn't sent and the card always shows `signed out`. Authelia doesn't send CORS headers itself, so the reverse proxy in front of it has to add `Access-Control-Allow-Origin` with Homer's exact origin (not `*`) and `Access-Control-Allow-Credentials: true`, on error responses as well.
+
+## Bazarr
+
+Displays the [Bazarr](https://www.bazarr.media) version, with badges counting missing subtitles and warnings (health issues and throttled providers).
+
+```yaml
+- name: "Bazarr"
+  type: "Bazarr"
+  logo: "assets/tools/sample.png"
+  url: https://my-service.url
+  apikey: "<---insert-api-key-here--->"
+  hide: [] # Optional: badges to hide: "missing", "warnings".
+```
+
+**API Key** and **CORS**: both are in Bazarr under **Settings > Application > General > Security**. Turn on **Enable CORS headers**, unless Bazarr shares Homer's origin behind a reverse proxy.
 
 ## Beszel
 
@@ -208,18 +230,36 @@ The `libraryType` configuration let you choose which stats to show.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  libraryType: "music" # Choose which stats to show. Can be one of: music, series or movies.
+  libraryType: "music" # Choose which stats to show. Can be one of: music, series or movies, or a list such as ["movies", "series"].
   # legacyAuth: false # (Optional) Force the authorization scheme. Auto-detected from the server version by default.
 ```
 
 Jellyfin 12 disables legacy authorization on upgrade, which stops the `X-Emby-Token` header this card sends by default from being accepted. The card detects the server version and sends `Authorization: MediaBrowser Token="..."` instead, which works on every Jellyfin release. Emby is unaffected and keeps the default. Set `legacyAuth` to override that detection on a server configured to accept only one of them.
+
+## EVCC
+
+Displays power data from [EVCC](https://evcc.io/). The subtitle shows solar (PV), home, battery (negative while charging) and grid power (negative while exporting), then the grid's CO₂ intensity when EVCC returns a numeric `tariffCo2` value. CO₂ appears automatically; make sure `"co2"` is not in `hide`. Values that don't fit end with "…". The badge shows the battery's state of charge.
+
+```yaml
+- name: "EVCC"
+  type: "Evcc"
+  icon: "fas fa-solar-panel"
+  url: https://evcc.example.com # Card link and API base URL
+  # endpoint: https://evcc-api.example.com # Optional: use a different API base URL
+  useCredentials: false # Optional: EVCC cross-origin requests should not send credentials
+  hide: [] # Optional: keys to hide: "pv", "home", "battery", "grid", "co2", "soc", "serverError"
+  kilowattConversionThreshold: 1000 # Optional (default: 1000): minimum W displayed as kW
+  updateIntervalMs: 30000 # Optional: refresh interval in milliseconds; false or 0 disables refresh
+```
+
+Since 0.320.0, EVCC's API sends no CORS headers, so Homer can only read it from the same origin, or through a reverse proxy that adds an `Access-Control-Allow-Origin` header. If EVCC is on another origin, leave `useCredentials` off (set it to `false` if `proxy.useCredentials` is on), and don't set `headers` on this item or in `proxy`; EVCC rejects credentials and custom headers.
 
 ## FreshRSS
 
 Displays unread article count and total subscriptions from your FreshRSS server.
 
 ```yaml
-- name: "FreshRSS"  
+- name: "FreshRSS"
   type: "FreshRSS"
   url: https://my-service.url
   username: "<---your-username--->"
@@ -298,10 +338,17 @@ Displays the number of outstanding messages and system health status.
 - name: "Gotify"
   type: "Gotify"
   url: https://my-service.url
-  apikey: "<---insert-client-token-here--->"
+  apikey: "<---insert-client-token-here--->" # Optional: without it, only the health status is shown.
 ```
 
 **API Token**: Use a **client token** (not an app token).
+
+**CORS**: When Gotify is on another origin than Homer, it needs two things:
+
+- Homer's origin in Gotify's CORS settings, for the messages.
+- A reverse proxy that adds an `Access-Control-Allow-Origin` header to `/health`, for the health status. Gotify's CORS settings don't apply there.
+
+Without the proxy, a card with an `apikey` still shows the messages, and whether Gotify answers.
 
 ## Healthchecks
 
@@ -332,10 +379,12 @@ Displays Home Assistant instance status, version, location, and entity count.
 ```
 
 **API Token**: Create a long-lived access token in Home Assistant:
+
 1. Go to **Profile > Security > Long-lived access tokens**
 2. Click **Create Token**
 
 **CORS Configuration**: Edit Home Assistant `configuration.yml` and add Homer's IP:
+
 ```yaml
 http:
   cors_allowed_origins:
@@ -381,10 +430,58 @@ Display the number of concurrent streams on your Jellyfin server.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "streams", "serverError".
+  hide: [] # Optional: badges to hide: "streams".
 ```
 
 **API Key**: You can create an API key in the dashboard of you Jellystat server: settings/API Keys -> Add Key
+
+## JSON
+
+Shows values from any API that answers with JSON. For example cards, see [Tips & Tricks](tips-and-tricks.md#show-any-json-api-in-a-card):
+
+```yaml
+- name: "Homer"
+  type: "JSON"
+  icon: "fab fa-github"
+  url: "https://github.com/homer-dashboard/homer"
+  endpoint: "https://api.github.com/repos/homer-dashboard/homer" # Optional: the JSON to read, `url` by default
+  updateIntervalMs: 600000 # GitHub allows 60 requests an hour without a token
+  mapping:
+    subtitle: "{stargazers_count} stars, {forks_count} forks"
+    badges:
+      - value: "open_issues_count"
+        label: "Open issues and pull requests"
+```
+
+`mapping` takes three optional keys:
+
+- **`subtitle`**: a value, or a list of items shown side by side. Each item takes a `value` and an optional `icon` (as for the card `icon`). Items with nothing to show are left out.
+- **`badges`**: a list, each a `value` with an optional `label` (plain text, shown on hover), `tone` (`info` by default, `success`, `warning`, `danger`, `accent` or `neutral`), `cap` (`false`, or a ceiling such as `500`) and `showZero`.
+- **`status`**: a `value`, the states it maps to and a `label`. See below.
+
+**Values**, the status `label` included, are a field (`"forks_count"`) or text with `{field}` placeholders (`"{forks_count} forks"`):
+
+- Text without braces is always a field, so `"Healthy"` looks for a field called `Healthy`.
+- Text whose placeholders are all empty shows nothing.
+- Fields are read like the [message `mapping`](tips-and-tricks.md#mapping-fields): dots for nested fields and numbers for list positions (`workflow_runs.0.conclusion`). Keep them in quotes.
+- Only text, numbers and booleans are shown, always as text, never as HTML. Numbers are rounded to two decimals.
+- A list shows its number of items. `length` counts a list sent on its own.
+
+**`where`** goes next to any `value` and counts only the list items that match every field. Each field takes a value or a list of values: `where: { conclusion: ["failure", "timed_out"] }`. In the status, it also applies to the `label`.
+
+**`format`** goes next to any `value` and names a function from [`format.js`](https://github.com/homer-dashboard/homer/blob/main/src/utils/format.js), applied to each number or text it shows: `format: "displaySize"` turns `1073741824` into `1.00 GiB`. A list adds the function's other arguments: `format: ["displayTemperature", "°F"]`. In the status, it applies to the `label`. A badge whose value is `0` stays hidden unless `showZero` is set. See [a GitHub release](tips-and-tricks.md#a-github-release) for an example.
+
+**`status`** takes its state from `value`:
+
+- The first of the `online`, `warning`, `busy`, `maintenance`, `offline` and `unknown` lists holding the value wins.
+- An unlisted value reads offline when `online` is listed, online otherwise.
+- With no lists, `false`, `0`, an empty list and an empty or missing field read offline. Any other text reads online, `"false"` and `"0"` included.
+- Without `value`, the status shows whether the request succeeded.
+- The `label` defaults to the state. `status: "up"` is short for `value: "up"`.
+
+Keep badges and the status `label` short, like counts, versions or scores. Longer text belongs in the subtitle, which cuts off with an ellipsis.
+
+Apart from `where` and `format`, the card computes nothing. When you need more, have the API, or a small service in front of it, send the values ready to show. An integration that needs more logic than that deserves [a card of its own](development.md#custom-services).
 
 ## Lidarr, Prowlarr, Sonarr, Readarr and Radarr
 
@@ -397,12 +494,12 @@ Two lines are needed in the `config.yml`:
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "activity", "missing", "warnings", "errors", "serverError". Prowlarr has only the last three.
+  hide: [] # Optional: badges to hide: "activity", "missing", "warnings", "errors". Prowlarr has only the last two.
 ```
 
 The url must be the root url of Lidarr, Prowlarr, Readarr, Radarr or Sonarr application.
 
-**API Key**:  The Lidarr, Prowlarr, Readarr, Radarr or Sonarr API key can be found in `Settings` > `General`. It is needed to access the API.
+**API Key**: The Lidarr, Prowlarr, Readarr, Radarr or Sonarr API key can be found in `Settings` > `General`. It is needed to access the API.
 
 > [!IMPORTANT]  
 > **Radarr API V3 support**: If you are using an older version of Radarr or Sonarr which don't support the new V3 api endpoints, add the following line to your service config `"legacyApi: true"`
@@ -475,7 +572,7 @@ Displays News (gray), Warning (orange) or Error (red) notifications bubbles from
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "news", "warnings", "errors", "serverError".
+  hide: [] # Optional: badges to hide: "news", "warnings", "errors".
 ```
 
 The url must be the root url of Medusa application.
@@ -499,6 +596,21 @@ Requires Memos 26.10 or later. Older versions use a different API, and the card 
 
 **Access Token**: without `apikey`, a private instance shows online with its version, just without a count. The badge counts the token user's own memos (comments aren't counted). To get a token, create one in Memos under Settings > My Account > Access Tokens. Hiding `memos` skips the memo request entirely, leaving a version-only card that needs no token.
 
+## Minecraft
+
+Displays the status of a Minecraft server, with its player count, software, version and icon, using the [mcsrvstat.us](https://mcsrvstat.us/) API.
+
+```yaml
+- name: "Minecraft"
+  type: "Minecraft"
+  logo: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/minecraft.svg"
+  host: "mc.example.com" # The address you join with in Minecraft.
+  url: https://my-service.url # Optional: the card's link, such as the server's website or a dashboard like Plan.
+  useServerIcon: true # Optional: set to false to keep `logo` instead of the server's own icon.
+```
+
+The card sends the server address to mcsrvstat.us, a third-party service that caches each result for 5 minutes. It ignores `proxy`, `headers` and `useCredentials`, which a public API rejects. For a Bedrock server, set `endpoint: https://api.mcsrvstat.us/bedrock/3`; any other API that answers in the same format works too. Player counts are the ones the server reports, so some large networks show unusual numbers.
+
 ## Mylar
 
 Displays the number of wanted and upcoming issues from a Mylar3 instance.
@@ -509,7 +621,7 @@ Displays the number of wanted and upcoming issues from a Mylar3 instance.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "wanted", "upcoming", "serverError".
+  hide: [] # Optional: badges to hide: "wanted", "upcoming".
 ```
 
 **API Key**: found in Mylar under Settings > Web Interface > API.
@@ -529,6 +641,21 @@ Displays the number of unread articles from your Miniflux RSS reader.
 ```
 
 **API Key**: Generate an API key in Miniflux web interface under **Settings > API Keys > Create a new API key**
+
+## Navidrome
+
+Displays the number of tracks on a [Navidrome](https://www.navidrome.org/) server and when it last scanned them, with a `scanning` status while a scan runs.
+
+**API key**: requires Navidrome 0.65.0 or later. In Navidrome, open **Players & API keys**, create a player for Homer, click **Generate API key** and copy the key before saving.
+
+```yaml
+- name: "Navidrome"
+  type: "Navidrome"
+  logo: "assets/tools/sample.png"
+  url: https://my-navidrome.url
+  apikey: "<---your-api-key--->"
+  hide: [] # Optional: hides "tracks".
+```
 
 ## NetAlertx
 
@@ -620,7 +747,7 @@ The following configuration is available for the OpenWeatherMap service:
   locationId: "2759794" # Optional: Specify OpenWeatherMap city ID for better accuracy
   units: "metric" # units to display temperature. Can be one of: metric, imperial, kelvin. Defaults to kelvin.
   background: "square" # choose which type of background you want behind the image. Can be one of: square, circle, none. Defaults to none.
-  
+
 ```
 
 **Remarks:**
@@ -689,7 +816,7 @@ Displays info about your local PiHole instance right on your Homer dashboard.
 ## Ping
 
 Checks if the target link is available and displays the round trip time (RTT) of the request.
-By default the HEAD method is used but it can be configured to use GET using the optional `method` property.
+By default the HEAD method is used but it can be configured to use GET or OPTIONS using the optional `method` property.
 Optionally, use `successCodes` to define which HTTP response status codes should be considered as available status.
 
 ```yaml
@@ -751,7 +878,7 @@ Displays container counts (running/dead/misc), version, and online status from y
 
 ## Proxmox
 
-Displays status information of a Proxmox node (VMs running and disk, memory and cpu used). 
+Displays status information of a Proxmox node (VMs running and disk, memory and cpu used).
 
 ```yaml
 - name: "Proxmox - Node"
@@ -774,7 +901,7 @@ Displays status information of a Proxmox node (VMs running and disk, memory and 
 The API Token (or the user assigned to that token if not separated permissions is checked) are this:
 
 | Path                | Permission | Comments                                                          |
-|---------------------|------------|-------------------------------------------------------------------|
+| ------------------- | ---------- | ----------------------------------------------------------------- |
 | /nodes/\<your-node> | Sys.Audit  |                                                                   |
 | /vms/\<id-vm>       | VM.Audit   | You need to have this permission on any VM you want to be counted |
 
@@ -820,7 +947,7 @@ for setting up rTorrent.
 
 ## SABnzbd
 
-Displays the number of currently active downloads on your SABnzbd instance. 
+Displays the number of currently active downloads on your SABnzbd instance.
 
 ```yaml
 - name: "SABnzbd"
@@ -828,7 +955,7 @@ Displays the number of currently active downloads on your SABnzbd instance.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "downloads", "serverError".
+  hide: [] # Optional: badges to hide: "downloads".
 ```
 
 **API Key**: An API key is required, and can be obtained from the "Config" > "General" section of the SABnzbd config in the web UI.
@@ -884,7 +1011,7 @@ Displays the number of currently active streams on you Plex instance.
   logo: "assets/tools/sample.png"
   url: https://my-service.url
   apikey: "<---insert-api-key-here--->"
-  hide: [] # Optional: badges to hide: "streams", "serverError".
+  hide: [] # Optional: badges to hide: "streams".
 ```
 
 **API Key**: An API key is required, and can be obtained from the "Web Interface" section of settings on the Tautulli web UI.
@@ -911,7 +1038,7 @@ Displays the number of currently queued items for transcoding on your Tdarr inst
   type: "Tdarr"
   logo: "assets/tools/sample.png"
   url: https://my-service.url
-  hide: [] # Optional: badges to hide: "queue", "errored", "serverError".
+  hide: [] # Optional: badges to hide: "queue", "errored".
 ```
 
 ## Traefik
@@ -944,7 +1071,7 @@ Displays the Traefik version and online status, with badges counting routers, se
 
 ## Transmission
 
-Displays the global upload and download rates, as well as the number of active torrents from your Transmission daemon. 
+Displays the global upload and download rates, as well as the number of active torrents from your Transmission daemon.
 The service communicates with the Transmission RPC interface which needs to be accessible from the browser.
 
 ```yaml
@@ -954,7 +1081,7 @@ The service communicates with the Transmission RPC interface which needs to be a
   type: "Transmission"
   auth: "username:password" # Optional: HTTP Basic Auth
   target: "_blank" # Optional: HTML a tag target attribute
-  hide: [] # Optional: badges to hide: "torrents", "serverError".
+  hide: [] # Optional: badges to hide: "torrents".
 ```
 
 The service automatically handles Transmission's session management and CSRF protection.
@@ -975,9 +1102,35 @@ Displays TrueNAS version.
   api_token: "<---insert-api-key-here--->"
 ```
 
+## UniFi
+
+Displays the [UniFi Network](https://ui.com/download/unifi) version and internet status, with badges counting connected clients and UniFi devices online, offline or in another state. Works with UniFi OS, pre-installed on a UniFi console or self-hosted with UniFi OS Server.
+
+```yaml
+- name: "UniFi"
+  type: "UniFi"
+  logo: "assets/tools/sample.png"
+  url: https://my-service.url
+  apikey: "<---insert-api-key-here--->"
+  site: "default" # Optional: the site's short name, as in /network/<site>/ in UniFi's address bar.
+  hide: [] # Optional: hides "clients", "online", "offline", "other", "internet", "serverError".
+```
+
+**API Key**: create a local key on the console, in UniFi Network under **Integrations**. A Site Manager API key from unifi.ui.com won't work.
+
+> [!WARNING]
+> A read-only key is recommended. Consoles can't create one directly yet, but a key follows its user's permissions:
+>
+> 1. Create a dedicated **Local Account Only** user with full admin access, as restricted users can't create API keys.
+> 2. Log in as that user and create the key under **Integrations**.
+> 3. From your own admin account, set that user's permissions to **Network: View Only** and **Control Plane: None**.
+
+**CORS**: UniFi OS only answers CORS requests from Ubiquiti's own sites, so Homer has to reach it through a reverse proxy: on Homer's origin (`endpoint: /unifi`), or one adding `Access-Control-Allow-Origin` with Homer's origin, on the `OPTIONS` preflight as well.
+
 ## Uptime Kuma
 
-Displays overall status, uptime percentage, and incident information from your Uptime Kuma status page.
+Displays overall status, uptime percentage, and incident information from your Uptime Kuma status page, or
+the status and uptime of a single monitor.
 
 ```yaml
 - name: "Uptime Kuma"
@@ -990,6 +1143,19 @@ Displays overall status, uptime percentage, and incident information from your U
 `slug` selects which status page the card reads its status and uptime from. It does not affect where the
 card links to: as with any other service, that is whatever `url` is set to, which in most cases points at
 the status page.
+
+To show a single monitor on the card of the service it watches, set `monitorId` to the number in the
+monitor's Uptime Kuma url (`/dashboard/<id>`). The card then shows that monitor's status and 24-hour
+uptime. The monitor must be on the status page selected by the card's `slug`.
+
+```yaml
+- name: "Jenkins"
+  type: "UptimeKuma"
+  logo: "assets/tools/sample.png"
+  url: https://jenkins.my-service.url
+  endpoint: https://uptime-kuma.my-service.url
+  monitorId: 12
+```
 
 > [!IMPORTANT]
 > **Potentially breaking change**: on version `26.04.2` and earlier, this card rewrote `url` and always
@@ -1013,6 +1179,9 @@ the status page.
 >   landing on the base url there, and leaves the Homer config untouched.
 
 **Requirements**: Uptime Kuma version `1.13.1` or later (for [multiple status pages support](https://github.com/louislam/uptime-kuma/releases/tag/1.13.1))
+
+**CORS**: Uptime Kuma's status page API sends no CORS headers, so Homer can only read it from the same origin,
+or through a reverse proxy that adds an `Access-Control-Allow-Origin` header.
 
 ## Vaultwarden
 
@@ -1048,4 +1217,3 @@ Display info about the number of container running and the number for which an u
   subtitle: "Docker image update notifier"
   hide: [] # Optional: badges to hide: "running", "update", "serverError".
 ```
-
