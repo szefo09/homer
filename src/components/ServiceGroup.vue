@@ -1,6 +1,10 @@
 <template>
   <!-- Vertical layout: Group container wrapper -->
-  <div v-if="isVertical" :class="['column', columnClass]">
+  <div
+    v-if="isVertical"
+    :class="['column', columnClass]"
+    :style="accentStyle"
+  >
     <GroupHeader v-if="group.name" :group="group" class="group-title" />
     <Service
       v-for="(item, index) in group.items"
@@ -24,6 +28,7 @@
       :key="`srv-${groupIndex}-${index}-${item.name || item.type}`"
       :item="item"
       :proxy="proxy"
+      :style="accentStyle"
       :class="['column', columnClass, `${item.class || group.class || ''}`]"
     />
   </template>
@@ -45,6 +50,14 @@ export default {
       return Number.isInteger(n) && n > 0 && 12 % n === 0
         ? `is-${12 / n}`
         : "is-auto";
+    },
+    // A group may carry its own accent, so a theme can colour sections by what
+    // they are rather than by their position. Themes read --szefo-accent.
+    accentStyle() {
+      const color = this.group.color;
+      return typeof color === "string" && color.trim()
+        ? { "--szefo-accent": color.trim() }
+        : {};
     },
   },
   props: {

@@ -73,7 +73,12 @@
 
           <!-- Unified layout -->
           <div
-            :class="['columns', 'is-multiline', { 'layout-vertical': vlayout }]"
+            :class="[
+              'columns',
+              'is-multiline',
+              { 'layout-vertical': vlayout },
+            ]"
+            :style="layoutStyle"
           >
             <GroupHeader
               v-if="filter"
@@ -177,6 +182,14 @@ export default {
         this.config.connectivityCheck?.enabled ??
         Boolean(this.config.connectivityCheck)
       );
+    },
+    // Exposes the configured column count to the stylesheet, so a theme that
+    // flows groups down columns can honour it instead of guessing.
+    layoutStyle: function () {
+      const n = Number(this.config?.columns);
+      return Number.isInteger(n) && n > 1 && n < 7
+        ? { "--homer-columns": String(n) }
+        : {};
     },
   },
   created: async function () {

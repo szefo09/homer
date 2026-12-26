@@ -1,0 +1,361 @@
+/* ============================================================
+   5eTools + Jellyfin — połączone półkafelki (Consolidated)
+   ============================================================ */
+
+
+/* ------------------------------------------------------------
+   LAYOUT - WARIANT 1 — osobne kolumny .column.is-4
+   ------------------------------------------------------------ */
+
+.columns>.column.is-4:is(.five-tools-left, .five-tools-right,
+    .jellyfin-left, .jellyfin-right, .router-left, .router-right) {
+    flex: 0 0 16.666667% !important;
+    width: 16.666667% !important;
+    max-width: 16.666667%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Padding for left/right layouts */
+.columns>.column.is-4:is(.five-tools-left, .jellyfin-left, .router-left) {
+    padding-right: 0 !important;
+}
+
+.columns>.column.is-4:is(.five-tools-right, .jellyfin-right, .router-right) {
+    padding-left: 0 !important;
+}
+
+
+/* ------------------------------------------------------------
+   GRID LAYOUT - WARIANT 2 & 3 — komponenty wewnątrz .column.is-4
+   ------------------------------------------------------------ */
+
+.column.is-4:has(> .five-tools-left),
+.column.is-4:has(> .jellyfin-left) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+    align-content: start;
+}
+
+.column.is-4:has(> .five-tools-left),
+.column.is-4:has(> .jellyfin-left) {
+    > * { grid-column: 1 / -1; }
+}
+
+.column.is-4:has(> .five-tools-left) > .five-tools-left,
+.column.is-4:has(> .jellyfin-left) > .jellyfin-left {
+    grid-column: 1;
+    min-width: 0;
+}
+
+.column.is-4:has(> .five-tools-left) > .five-tools-right,
+.column.is-4:has(> .jellyfin-left) > .jellyfin-right {
+    grid-column: 2;
+    min-width: 0;
+}
+
+
+/* ------------------------------------------------------------
+   GRID LAYOUT - ROUTER wewnątrz .column.is-4
+   ------------------------------------------------------------ */
+
+.column.is-4:has(> .router-left),
+.column.is-4:has(> .router-right) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0;
+    align-content: start;
+}
+
+/* Make the entire container span both grid columns */
+.column.is-4:has(> .router-left),
+.column.is-4:has(> .router-right) {
+    > * { grid-column: 1 / -1; }
+}
+
+/* LEFT half — first column only */
+.column.is-4:has(> .router-left) > .router-left {
+    grid-column: 1;
+    min-width: 0;
+}
+
+/* RIGHT half — second column only (was combined with left!) */
+.column.is-4:has(> .router-right) > .router-right {
+    grid-column: 2;
+    min-width: 0;
+}
+
+
+/* ------------------------------------------------------------
+   CARD WRAPPER HEIGHT (Shared)
+   ------------------------------------------------------------ */
+
+.five-tools-left,
+.five-tools-right,
+.jellyfin-left,
+.jellyfin-right,
+.router-left,
+.router-right {
+    .card-wrapper,
+    .card { height: 100%; }
+}
+
+
+/* ------------------------------------------------------------
+   BORDER RADIUS - Jellyfin (top cards) & five-tools (bottom cards)
+   ------------------------------------------------------------ */
+
+.jellyfin-left .card {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.jellyfin-right .card {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: var(--border-radius);
+}
+
+.five-tools-left .card {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: var(--border-radius);
+}
+
+.five-tools-right .card {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+
+/* ------------------------------------------------------------
+   BORDER RADIUS - Router (half-cards)
+   ------------------------------------------------------------ */
+
+.router-left .card {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: var(--border-radius);
+}
+
+.router-right .card {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+
+/* ------------------------------------------------------------
+   CARD ASIDE & CONTENT - Shared Layout
+   ------------------------------------------------------------ */
+
+.five-tools-left .card-content,
+.five-tools-right .card-content,
+.jellyfin-left .card-content,
+.jellyfin-right .card-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+}
+
+.five-tools-left .card-aside,
+.five-tools-right .card-aside,
+.jellyfin-left .card-aside,
+.jellyfin-right .card-aside {
+    position: static;
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    order: 10;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0;
+}
+
+
+/* ------------------------------------------------------------
+   RESPONSYWNOŚĆ (Consolidated)
+   ------------------------------------------------------------ */
+
+@media screen and (max-width: 768px) {
+    
+    .columns>.column.is-4:is(.router-left, .router-right,
+        .five-tools-left, .five-tools-right) {
+        flex-basis: 50% !important;
+        width: 50% !important;
+        max-width: 50%;
+    }
+
+}
+
+
+/* ------------------------------------------------------------
+   DODATKOWE FORMATOWANIE & UTILITIES
+   ------------------------------------------------------------ */
+
+.smaller-font {
+    font-size: clamp(0.12rem, 2.1cqi, 0.84rem);
+}
+
+/* Colorblindness fix */
+.netgear-dot.warning {
+    box-shadow: 0 0 2px 1px black !important;
+}
+
+body #main-section .layout-vertical h2.group-title {
+    padding-bottom: 0px !important;
+}
+
+/* Footer (commented out) */
+/* footer.footer {
+    position: relative;
+    width: 100%;
+    margin-top: 2rem;
+    z-index: 1;
+} */
+
+
+/* ============================================================
+   THEME — "Linear Console" (Proposal A)
+   Near-black engineering canvas. Hierarchy from a surface ladder
+   and hairlines. Single lavender accent. No shadows.
+   ============================================================ */
+
+#app {
+    --highlight-primary: #5e6ad2;
+    --highlight-secondary: #828fff;
+    --highlight-hover: #18191a;
+    --background: #010102;
+    --card-background: #0f1011;
+    --text: #d0d6e0;
+    --text-header: #f7f8f8;
+    --text-title: #f7f8f8;
+    --text-subtitle: #8a8f98;
+    --card-shadow: transparent;
+    --link: #f7f8f8;
+    --link-hover: #ffffff;
+    --background-image:
+        radial-gradient(900px 480px at 12% -8%, rgba(94, 105, 209, 0.14), transparent 60%),
+        radial-gradient(760px 420px at 88% -6%, rgba(94, 105, 209, 0.08), transparent 60%);
+}
+
+body {
+    background-color: #010102;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: -0.01em;
+}
+
+/* --- navbar --- */
+.navbar {
+    background-color: transparent;
+}
+
+.navbar .navbar-item {
+    color: #8a8f98;
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+.navbar .navbar-item:hover {
+    color: #f7f8f8;
+    background-color: transparent;
+}
+
+.search-bar input,
+.navbar .input {
+    background-color: #0f1011;
+    border: 1px solid #23252a;
+    border-radius: 8px;
+    color: #f7f8f8;
+}
+
+.search-bar input:focus {
+    border-color: #5e6ad2;
+    box-shadow: 0 0 0 2px rgba(94, 105, 209, 0.35);
+}
+
+/* --- group titles: quiet eyebrow --- */
+#main-section .layout-vertical h2.group-title {
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a8f98;
+}
+
+#main-section .layout-vertical h2.group-title .icon {
+    color: #5e6ad2;
+}
+
+/* --- cards: surface ladder, hairline edges, no shadows --- */
+.layout-vertical .card-wrapper .card {
+    background-color: #0f1011;
+    border: 1px solid #23252a;
+    box-shadow: none;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.layout-vertical .card-wrapper:hover .card {
+    background-color: #141516;
+    border-color: #34343a;
+    transform: none;
+}
+
+.layout-vertical .card .title {
+    color: #f7f8f8;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.layout-vertical .card .subtitle {
+    color: #8a8f98;
+}
+
+/* grouped box look: first tile rounds top, last rounds bottom */
+.layout-vertical .column > div:first-of-type .card {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+.layout-vertical .column > div:last-child .card {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.layout-vertical .column > div:not(:first-of-type):not(:last-child) .card {
+    border-radius: 0;
+    border-top: none;
+}
+
+/* collapse doubled hairlines inside a group */
+.layout-vertical .column > div:not(:first-of-type) .card {
+    border-top-color: #1c1e22;
+}
+
+/* --- badges as pills --- */
+.card-badges .badge {
+    background-color: #141516;
+    border: 1px solid #23252a;
+    border-radius: 9999px;
+    color: #d0d6e0;
+}
+
+/* --- footer --- */
+.footer {
+    color: #62666d;
+}
+
+.footer a {
+    color: #8a8f98;
+}
+
+.footer a:hover {
+    color: #f7f8f8;
+}
+
+@media screen and (max-width: 768px) {
+    .layout-vertical .column > div .card {
+        border-radius: 12px;
+        border-top: 1px solid #23252a;
+    }
+}

@@ -7,6 +7,7 @@
           <option value="theme-classic">classic</option>
           <option value="theme-neon">neon</option>
           <option value="theme-walkxcode">walkxcode</option>
+          <option value="theme-szefo">szefo</option>
         </select>
       </div>
     </template>

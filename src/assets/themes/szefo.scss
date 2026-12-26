@@ -1,0 +1,696 @@
+// Szefo Notebook - the personal theme for this dashboard.
+//
+// Design intent. This page is opened several times a day between a D&D
+// session, an episode, and whatever is broken on the server. It should feel
+// like an open notebook on a clean desk rather than a terminal or a sepia
+// photo. So the surface is cool white graph paper, the ink is cool grey, and
+// each section gets one saturated accent drawn on its own edge, the way you
+// would colour-code a real notebook. Night mode is navy paper, never black.
+//
+// Hierarchy comes from structure, not decoration: one bordered box per group,
+// hairline seams inside it, one accent per section, and colour spent nowhere
+// else.
+//
+// References: GitHub's graph-paper canvas and cool hairline neutrals, Notion's
+// navy night surface and pastel section tints.
+
+// Per-section accents. The cycle keeps seven sections distinct and stays clear
+// of brown, tan and mustard. @each emits one nth-child rule per entry; the
+// 7n + k selector repeats the cycle past seven sections. No Sass list function
+// is involved, so nothing deprecated is pulled in.
+$szefo-accents: (
+  1: #5645d4,
+  2: #0d9488,
+  3: #2563eb,
+  4: #c026d3,
+  5: #e11d48,
+  6: #0891b2,
+  7: #4f46e5,
+);
+
+// The highlighter sweep: a marker band travels across a hovered tile once.
+// Keyframes live at the root because they cannot be scoped to a selector.
+@keyframes szefo-highlighter {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tokens
+// ---------------------------------------------------------------------------
+
+#app.theme-szefo {
+  --szefo-edge: rgba(15, 23, 42, 0.14);
+  --szefo-edge-soft: rgba(15, 23, 42, 0.08);
+  --szefo-raised: #eef1f6;
+  --szefo-grid: rgba(100, 116, 139, 0.1);
+  --szefo-focus: rgba(94, 106, 210, 0.5);
+}
+
+#app.theme-szefo.light {
+  // Cool slate paper. Neither surface is pure white, so a bright room does not
+  // glare, and the cards read a step above the canvas rather than blending in.
+  --highlight-primary: #5e6ad2;
+  --highlight-secondary: #4b57c4;
+  --highlight-hover: #eceff6;
+  --highlight-variant-inverted: #fbfcfd;
+  --background: #f4f6f8;
+  --card-background: #fbfcfd;
+  --text: #1f2328;
+  --text-header: #0b0f14;
+  --text-title: #0b0f14;
+  --text-subtitle: #5b6472;
+  --card-shadow: rgba(15, 23, 42, 0.1);
+  --link: #0f62d0;
+  --link-hover: #0a3f96;
+
+  // Graph paper: two hairline grids at 26px, plus one soft light source. Cool,
+  // not yellow.
+  --background-image:
+    linear-gradient(var(--szefo-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--szefo-grid) 1px, transparent 1px),
+    radial-gradient(
+      900px 420px at 12% -12%,
+      rgba(94, 106, 210, 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      760px 380px at 88% -10%,
+      rgba(13, 148, 136, 0.1),
+      transparent 60%
+    );
+
+  // The base sheet hard-codes `background-size: cover` on #app, so the tile
+  // sizes have to be restated here rather than passed through a variable.
+  background-size:
+    26px 26px,
+    26px 26px,
+    auto,
+    auto;
+  background-position:
+    0 0,
+    0 0,
+    center,
+    center;
+
+  --szefo-edge: rgba(15, 23, 42, 0.14);
+  --szefo-edge-soft: rgba(15, 23, 42, 0.08);
+  --szefo-raised: #eef1f6;
+  --szefo-grid: rgba(100, 116, 139, 0.1);
+  --szefo-focus: rgba(94, 106, 210, 0.5);
+
+  --status-online: #1aae39;
+  --status-offline: #d1242f;
+  --status-warning: #bc4c00;
+  --status-busy: #0d9488;
+  --status-maintenance: #0969da;
+  --status-unknown: #787671;
+
+  --badge-text: #1f2328;
+  --badge-info: rgba(9, 105, 218, 0.12);
+  --badge-success: rgba(26, 174, 57, 0.14);
+  --badge-warning: rgba(188, 76, 0, 0.13);
+  --badge-danger: rgba(209, 36, 47, 0.12);
+  --badge-accent: rgba(94, 106, 210, 0.16);
+  --badge-neutral: rgba(91, 100, 114, 0.13);
+}
+
+#app.theme-szefo.dark {
+  // Cool slate night. Deep but not black, so it never turns into a hole.
+  --highlight-primary: #8b95ff;
+  --highlight-secondary: #a3abff;
+  --highlight-hover: #1e2634;
+  --highlight-variant-inverted: #0f1319;
+  --background: #0f1319;
+  --card-background: #171d27;
+  --text: #dde3ec;
+  --text-header: #f2f5f9;
+  --text-title: #f2f5f9;
+  --text-subtitle: #97a1b0;
+  --card-shadow: rgba(2, 6, 12, 0.45);
+  --link: #dde3ec;
+  --link-hover: #ffffff;
+
+  --background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    radial-gradient(
+      900px 420px at 12% -12%,
+      rgba(94, 106, 210, 0.24),
+      transparent 60%
+    ),
+    radial-gradient(
+      760px 380px at 88% -10%,
+      rgba(13, 148, 136, 0.14),
+      transparent 60%
+    );
+
+  background-size:
+    26px 26px,
+    26px 26px,
+    auto,
+    auto;
+  background-position:
+    0 0,
+    0 0,
+    center,
+    center;
+
+  --szefo-edge: rgba(148, 163, 184, 0.22);
+  --szefo-edge-soft: rgba(148, 163, 184, 0.13);
+  --szefo-raised: #1f2735;
+  --szefo-grid: rgba(148, 163, 184, 0.06);
+  --szefo-focus: rgba(139, 149, 255, 0.6);
+
+  --status-online: #4ade80;
+  --status-offline: #f87171;
+  --status-warning: #fbbf24;
+  --status-busy: #2dd4bf;
+  --status-maintenance: #60a5fa;
+  --status-unknown: #94a3b8;
+
+  --badge-text: #e2e8f5;
+  --badge-info: rgba(96, 165, 250, 0.2);
+  --badge-success: rgba(74, 222, 128, 0.18);
+  --badge-warning: rgba(251, 191, 36, 0.18);
+  --badge-danger: rgba(248, 113, 113, 0.2);
+  --badge-accent: rgba(139, 123, 255, 0.24);
+  --badge-neutral: rgba(148, 163, 184, 0.2);
+}
+
+// ---------------------------------------------------------------------------
+// Theme
+// ---------------------------------------------------------------------------
+
+.theme-szefo {
+  --border-radius: 0.75rem;
+
+  body {
+    letter-spacing: -0.011em;
+  }
+
+  // --- navigation -----------------------------------------------------------
+  .navbar {
+    background-color: transparent;
+    border-block-end: 1px solid var(--szefo-edge-soft);
+  }
+
+  .navbar .navbar-item {
+    color: var(--text-subtitle);
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: 999px;
+    transition:
+      color 140ms ease,
+      background-color 140ms ease;
+
+    &:hover {
+      color: var(--text-header);
+      background-color: var(--szefo-raised);
+    }
+  }
+
+  .search-bar input {
+    background-color: var(--card-background);
+    border: 1px solid var(--szefo-edge);
+    border-radius: 999px;
+    color: var(--text-header);
+    opacity: 1;
+
+    &::placeholder {
+      color: var(--text-subtitle);
+    }
+
+    &:focus {
+      border-color: var(--highlight-primary);
+      box-shadow: 0 0 0 2px var(--szefo-focus);
+    }
+  }
+
+  // --- sections -------------------------------------------------------------
+  // One group per column, so the column index sets the section accent. It is
+  // drawn as a tab along the top edge of the group box, like a colour-coded
+  // divider in a paper notebook.
+  @each $index, $accent in $szefo-accents {
+    .layout-vertical > .column:nth-child(7n + #{$index}) {
+      --szefo-accent: #{$accent};
+    }
+  }
+
+  .group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-end: 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text-header);
+
+    .icon {
+      color: var(--szefo-accent, var(--highlight-primary));
+      font-size: 0.95em;
+    }
+  }
+
+  // --- cards ----------------------------------------------------------------
+  // Tiles inside a group form one bordered box. Only the outer edge is drawn,
+  // so interior seams collapse into single hairlines.
+  .layout-vertical .column > div > .card-wrapper > .card {
+    background-color: var(--card-background);
+    border: 1px solid var(--szefo-edge);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  // In the flat layout the base card draws no border at all, so a hover would
+  // light nothing around its edge. A transparent hairline keeps the outline
+  // ready to take the accent on every side.
+  .columns:not(.layout-vertical) .card-wrapper > .card {
+    border: 1px solid transparent;
+  }
+
+  // Collapse the doubled line between stacked tiles. Every tile pulls up by one
+  // pixel, including the leading one, so a pair row stays level with its own
+  // first tile. The column pads that pixel back so the group box keeps its top.
+  .layout-vertical .column {
+    padding-block-start: 1px;
+  }
+
+  .layout-vertical .column > div > .card-wrapper {
+    margin-block-start: -1px;
+  }
+
+  // The group box keeps a square top edge on purpose: the accent tab below is
+  // the box's own top, and rounded corners under it read as two pieces. Only
+  // the bottom corners of the box are rounded.
+  .layout-vertical .column > div:last-child > .card-wrapper > .card {
+    border-end-start-radius: var(--border-radius);
+    border-end-end-radius: var(--border-radius);
+  }
+
+  // The section tab. Drawn as an overlay so it adds no height, which is what
+  // kept a leading pair tile taller than its partner. The top edge is square,
+  // so the tab needs no corner rounding of its own.
+  .layout-vertical .column > div:first-of-type > .card-wrapper::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 3px;
+    background: var(--szefo-accent, var(--highlight-primary));
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  // When a group opens with a pair, the tab has to run across both halves, or
+  // it stops halfway and reads as a stray mark. Sibling-based rather than
+  // `:has(+ .pair)`, so a lone pair group gets the full-width bar too.
+  .layout-vertical
+    .column
+    > div:first-of-type.pair
+    + div
+    > .card-wrapper::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 3px;
+    background: var(--szefo-accent, var(--highlight-primary));
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  // --- card interaction ------------------------------------------------------
+  // Hovering must light the whole tile up, not just recolour its name: the
+  // surface takes the section accent, a glow blooms underneath it, the icon
+  // answers in the same colour, and a highlighter band sweeps across the tile
+  // the way a marker would mark a page. Pressing the tile depresses it and
+  // flashes deeper in the accent, so a click feels real. The rules are
+  // layout-agnostic, so the boxed layout and the flat grid behave identically.
+  #main-section .card-wrapper > .card {
+    transition:
+      transform 90ms ease,
+      background-color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 160ms ease;
+  }
+
+  #main-section .card-wrapper:hover > .card {
+    background-color: color-mix(
+      in srgb,
+      var(--szefo-accent, var(--highlight-primary)) 8%,
+      var(--card-background)
+    );
+    border-color: var(--szefo-accent, var(--highlight-primary));
+    box-shadow: 0 10px 28px -12px
+      color-mix(
+        in srgb,
+        var(--szefo-accent, var(--highlight-primary)) 50%,
+        transparent
+      );
+    background-image: linear-gradient(
+      100deg,
+      transparent 0%,
+      color-mix(
+          in srgb,
+          var(--szefo-accent, var(--highlight-primary)) 15%,
+          transparent
+        )
+        42%,
+      color-mix(
+          in srgb,
+          var(--szefo-accent, var(--highlight-primary)) 24%,
+          transparent
+        )
+        50%,
+      color-mix(
+          in srgb,
+          var(--szefo-accent, var(--highlight-primary)) 15%,
+          transparent
+        )
+        58%,
+      transparent 100%
+    );
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    animation: szefo-highlighter 750ms ease-out forwards;
+  }
+
+  // Inside the group box a lift would tear the seams; the glow and the sweep
+  // carry the feedback there instead.
+  .layout-vertical .card-wrapper:hover > .card {
+    transform: none;
+  }
+
+  // Neighbouring tiles overlap the seam by a pixel, so without this the
+  // adjacent hairline would cover the hovered tile's accent edge and the box
+  // would light up on three sides only.
+  .layout-vertical .card-wrapper:hover {
+    z-index: 2;
+  }
+
+  // A pair seam carries no border at rest. The hovered half re-draws the
+  // shared edge in the accent, so all four sides light up.
+  .layout-vertical .column > .pair:has(+ .pair):hover > .card-wrapper > .card {
+    border-inline-end: 1px solid var(--szefo-accent, var(--highlight-primary));
+  }
+
+  .layout-vertical .column > .pair + .pair:hover > .card-wrapper > .card {
+    border-inline-start: 1px solid var(--szefo-accent, var(--highlight-primary));
+  }
+
+  // The link overlay owns the press state. The tile depresses and deepens its
+  // accent flash while the pointer is down.
+  #main-section .card-wrapper:has(.card-link:active) > .card {
+    transform: scale(0.975);
+    background-color: color-mix(
+      in srgb,
+      var(--szefo-accent, var(--highlight-primary)) 16%,
+      var(--card-background)
+    );
+  }
+
+  .layout-vertical .card-wrapper:has(.card-link:active) > .card {
+    transform: scale(0.985);
+  }
+
+  // Icons sit on the vertical centre of the tile, so they line up with the text
+  // block instead of floating above it.
+  .card-icon {
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    transition:
+      transform 160ms ease,
+      color 160ms ease;
+  }
+
+  #main-section .card-wrapper:hover .card-icon {
+    color: var(--szefo-accent, var(--highlight-primary));
+    transform: translateY(-50%) scale(1.12);
+  }
+
+  .card .title {
+    color: var(--text-title);
+    font-weight: 650;
+    letter-spacing: -0.018em;
+    transition: color 160ms ease;
+  }
+
+  #main-section .card-wrapper:hover .card .title {
+    color: var(--szefo-accent, var(--highlight-primary));
+  }
+
+  .card .subtitle {
+    color: var(--text-subtitle);
+  }
+
+  // --- fluid card type ------------------------------------------------------
+  // Tiles narrow as the viewport shrinks, and pairs are always half width in
+  // both layouts. Scaling the type with the tile's own width keeps labels
+  // readable instead of cutting them off at the first sign of overflow. The
+  // clamps hold the normal sizes on wide tiles, so only narrow ones shrink.
+  #main-section .card .card-body {
+    container-type: inline-size;
+  }
+
+  #main-section .card-body > .title {
+    font-size: clamp(0.78rem, 9.5cqi, 1.1rem);
+  }
+
+  #main-section .card-body > .subtitle {
+    font-size: clamp(0.66rem, 7.8cqi, 0.9rem);
+  }
+
+  // Half tiles get a louder voice than the generic clamp gives them. The
+  // floor sits near the full-tile size and the cap matches it, so paired
+  // titles read at almost the same size as full ones. Longest labels still
+  // ellipsis instead of wrapping, and the subtitle keeps its own line.
+  #main-section .layout-vertical .column > .pair .card-body > .title,
+  #main-section
+    .columns:not(.layout-vertical)
+    > .column.pair
+    .card-body
+    > .title {
+    font-size: clamp(1rem, 15cqi, 1.1rem);
+  }
+
+  #main-section .layout-vertical .column > .pair .card-body > .subtitle,
+  #main-section
+    .columns:not(.layout-vertical)
+    > .column.pair
+    .card-body
+    > .subtitle {
+    font-size: clamp(0.72rem, 11cqi, 0.85rem);
+  }
+
+  // --- badges as tonal pills ------------------------------------------------
+  .card-badges .badge {
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .card-aside .status {
+    font-weight: 500;
+  }
+
+  // --- failure state --------------------------------------------------------
+  .component-error .card {
+    border-color: var(--status-offline);
+    background-color: color-mix(
+      in srgb,
+      var(--status-offline) 8%,
+      var(--card-background)
+    );
+  }
+
+  // --- paired half tiles ----------------------------------------------------
+  // Two tiles that belong together share a row and one seam. Consecutive
+  // `.pair` items are the contract. The split is kept at every width: a pair
+  // never separates, and the group keeps reading as one box.
+  //
+  // Flexbox rather than grid, because a grid row here stretches each tile past
+  // its card and leaves dead space that breaks the contiguous box.
+  .layout-vertical .column {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: flex-start;
+    // Without this the wrapping container stretches its rows to fill spare
+    // column height, which drops a gap between tiles in every short column.
+    align-content: flex-start;
+    row-gap: 0;
+    column-gap: 0;
+
+    > h2,
+    > div:not(.pair) {
+      flex: 0 0 100%;
+    }
+
+    > .pair {
+      flex: 0 0 50%;
+    }
+  }
+
+  // A half-width tile has no room for the full icon lane. Shrinking the lane
+  // and tightening its gaps reclaims roughly 16px of text width per tile,
+  // which the larger paired type below spends on bigger lettering.
+  .layout-vertical .column > .pair > .card-wrapper > .card {
+    --card-icon-size: 24px;
+    --card-pad: 0.55rem;
+    --card-pad-block: 0.6rem;
+    --card-text-start: calc(var(--card-pad) + var(--card-icon-size) + 0.35rem);
+  }
+
+  // The leading tile of a pair drops its trailing edge, the trailing tile drops
+  // its leading edge, so the two read as one unit.
+  .layout-vertical .column > .pair:has(+ .pair) > .card-wrapper {
+    margin-inline-end: -1px;
+  }
+
+  .layout-vertical .column > .pair:has(+ .pair) > .card-wrapper > .card {
+    border-inline-end: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .layout-vertical .column > .pair + .pair > .card-wrapper > .card {
+    border-inline-start: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  // When a pair ends the group its leading half takes the box's bottom-left
+  // corner. The trailing half already keeps the bottom-right from the
+  // last-child rule; its bottom-left stays square at the seam.
+  .layout-vertical
+    .column
+    > .pair:has(+ .pair:last-child)
+    > .card-wrapper
+    > .card {
+    border-end-start-radius: var(--border-radius);
+  }
+
+  // Narrow tiles cannot carry a long title or subtitle. Truncate rather than
+  // wrap, so paired rows keep one line height and stay aligned.
+  .layout-vertical .column > .pair .card-body > .title,
+  .layout-vertical .column > .pair .card-body > .subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // A half-width tile has no room for a spelled-out state. Keep the coloured
+  // dot, which carries the same meaning at a fraction of the width.
+  .layout-vertical .column > .pair .card-aside .status {
+    font-size: 0;
+  }
+
+  // The flat layout keeps the pair contract too: two half-width tiles side by
+  // side, compact like their boxed siblings. Cards stay separate there, so no
+  // seam geometry is needed.
+  .columns:not(.layout-vertical) > .column.pair {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .columns:not(.layout-vertical) > .column.pair > .card-wrapper > .card {
+    --card-icon-size: 24px;
+    --card-pad: 0.55rem;
+    --card-pad-block: 0.6rem;
+    --card-text-start: calc(var(--card-pad) + var(--card-icon-size) + 0.35rem);
+  }
+
+  .columns:not(.layout-vertical) > .column.pair .card-body > .title,
+  .columns:not(.layout-vertical) > .column.pair .card-body > .subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .columns:not(.layout-vertical) > .column.pair .card-aside .status {
+    font-size: 0;
+  }
+
+  // --- cascade flow ---------------------------------------------------------
+  // Group boxes cascade down columns instead of starting level in rows: a
+  // short column is filled by the next group, so no row of boxes waits on the
+  // tallest box beside it. Multicol packs in every browser. Grid masonry is
+  // behind a flag in Chrome and Firefox, so it cannot carry the layout.
+  // column-count follows the configured column count; homer defaults to 3.
+  .layout-vertical.columns {
+    display: block;
+    column-count: var(--homer-columns, 3);
+    column-gap: 1rem;
+
+    > .column {
+      break-inside: avoid;
+      inline-size: 100%;
+      max-inline-size: 100%;
+      margin-block-end: 1rem;
+    }
+  }
+
+  // Phones get one column, matching the base layout's mobile stacking.
+  @media screen and (max-width: 768px) {
+    .layout-vertical.columns {
+      column-count: 1;
+    }
+  }
+
+  // --- footer ---------------------------------------------------------------
+  // Static instead of pinned, so it never floats over the card grid mid-scroll.
+  .footer {
+    position: static;
+    margin-block-start: 1.5rem;
+    padding-block: 0.85rem;
+    border-block-start: 1px solid var(--szefo-edge-soft);
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--text-subtitle);
+    font-size: 0.8rem;
+
+    a {
+      color: var(--text-subtitle);
+    }
+
+    a:hover {
+      color: var(--text-header);
+    }
+  }
+
+  // --- keyboard affordance --------------------------------------------------
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--highlight-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navbar .navbar-item,
+    #main-section .card-wrapper > .card,
+    .card-icon,
+    .card .title {
+      transition: none;
+    }
+
+    #main-section .card-wrapper:hover .card-icon {
+      transform: translateY(-50%);
+    }
+
+    // The sweep and the press become static tint instead of motion.
+    #main-section .card-wrapper:hover > .card {
+      animation: none;
+      background-image: none;
+    }
+
+    #main-section .card-wrapper:has(.card-link:active) > .card {
+      transform: none;
+    }
+  }
+}
