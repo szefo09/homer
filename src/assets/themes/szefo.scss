@@ -18,42 +18,42 @@
 // of brown, tan and mustard. @each emits one nth-child rule per entry; the
 // 7n + k selector repeats the cycle past seven sections. No Sass list function
 // is involved, so nothing deprecated is pulled in.
+// Four hues only. Color codes meaning here, not decoration: a smaller cycle
+// keeps every viewport inside a handful of accents instead of a rainbow.
 $szefo-accents: (
   1: #5645d4,
   2: #0d9488,
   3: #2563eb,
-  4: #c026d3,
-  5: #e11d48,
-  6: #0891b2,
-  7: #4f46e5,
+  4: #e11d48,
 );
 
-// The highlighter sweep: a marker band travels across a hovered tile once.
-// Keyframes live at the root because they cannot be scoped to a selector.
-@keyframes szefo-highlighter {
-  from {
-    background-position: 130% 0;
-  }
-  to {
-    background-position: -40% 0;
-  }
-}
-
-// A slow breath for the group colour bands and tabs. Subtle enough to read
-// as a living underline, not a blinking light.
-@keyframes szefo-band-pulse {
+// A failure must read at a glance: the offline dot breathes with a soft halo
+// so a row of red dots cannot be mistaken for decoration.
+@keyframes szefo-offline-halo {
   0%,
   100% {
-    opacity: 0.55;
+    box-shadow: 0 0 0 0 rgba(209, 36, 47, 0);
   }
   50% {
-    opacity: 1;
+    box-shadow: 0 0 0 3px rgba(209, 36, 47, 0.28);
   }
 }
 
 // ---------------------------------------------------------------------------
 // Tokens
 // ---------------------------------------------------------------------------
+
+// The base sheet paints `html, body` with `var(--background)`, but the token
+// only exists on #app, so the document canvas stays transparent and anything
+// outside #app flashes the browser's default surface on overscroll. Mirror
+// the canvas colour at :root so the whole document carries the theme.
+:root:has(#app.theme-szefo) {
+  --background: #eef1f5;
+}
+
+:root:has(#app.theme-szefo.dark) {
+  --background: #0f1319;
+}
 
 #app.theme-szefo {
   --szefo-edge: rgba(15, 23, 42, 0.14);
@@ -70,7 +70,7 @@ $szefo-accents: (
   --highlight-secondary: #4b57c4;
   --highlight-hover: #eceff6;
   --highlight-variant-inverted: #fbfcfd;
-  --background: #f4f6f8;
+  --background: #eef1f5;
   --card-background: #fbfcfd;
   --text: #1f2328;
   --text-header: #0b0f14;
@@ -138,7 +138,7 @@ $szefo-accents: (
   --highlight-hover: #1e2634;
   --highlight-variant-inverted: #0f1319;
   --background: #0f1319;
-  --card-background: #171d27;
+  --card-background: #1c2431;
   --text: #dde3ec;
   --text-header: #f2f5f9;
   --text-title: #f2f5f9;
@@ -172,8 +172,8 @@ $szefo-accents: (
     center,
     center;
 
-  --szefo-edge: rgba(148, 163, 184, 0.22);
-  --szefo-edge-soft: rgba(148, 163, 184, 0.13);
+  --szefo-edge: rgba(148, 163, 184, 0.28);
+  --szefo-edge-soft: rgba(148, 163, 184, 0.15);
   --szefo-raised: #1f2735;
   --szefo-grid: rgba(148, 163, 184, 0.06);
   --szefo-focus: rgba(139, 149, 255, 0.6);
@@ -241,6 +241,34 @@ $szefo-accents: (
       border-color: var(--highlight-primary);
       box-shadow: 0 0 0 2px var(--szefo-focus);
     }
+
+    // Search is the fastest path to a service on a many-times-a-day portal,
+    // so on desktop the field stays open instead of hiding behind a bare
+    // icon. Phones keep the compact base size. The field yields width to
+    // the nav labels between 769 and 1279px, so no link is ever silently
+    // clipped; full size returns from 1280px up.
+    @media screen and (min-width: 769px) and (max-width: 1279px) {
+      width: 150px;
+
+      &:focus {
+        width: 240px;
+      }
+    }
+
+    @media screen and (min-width: 1280px) {
+      width: 240px;
+
+      &:focus {
+        width: 320px;
+      }
+    }
+
+    // Keep the field a visible, tappable target on phones instead of a
+    // collapsed sliver beside the burger. The navbar wraps below 1024px, so
+    // the wider floor costs no link its space.
+    @media screen and (max-width: 768px) {
+      min-width: 120px;
+    }
   }
 
   // --- sections -------------------------------------------------------------
@@ -248,7 +276,7 @@ $szefo-accents: (
   // drawn as a tab along the top edge of the group box, like a colour-coded
   // divider in a paper notebook.
   @each $index, $accent in $szefo-accents {
-    .layout-vertical > .column:nth-child(7n + #{$index}) {
+    .layout-vertical > .column:nth-child(4n + #{$index}) {
       --szefo-accent: #{$accent};
     }
   }
@@ -258,7 +286,7 @@ $szefo-accents: (
   // exactly the groups, in config order, so both layouts paint the same
   // group the same colour.
   @each $index, $accent in $szefo-accents {
-    .columns:not(.layout-vertical) > .group-title:nth-of-type(7n + #{$index}) {
+    .columns:not(.layout-vertical) > .group-title:nth-of-type(4n + #{$index}) {
       --szefo-accent: #{$accent};
     }
   }
@@ -274,15 +302,19 @@ $szefo-accents: (
     text-transform: uppercase;
     color: var(--text-header);
 
-    .icon {
+    // The group icon carries the group's own accent, matching the band and
+    // tab. The icon renders as a Font Awesome `<i class="fa-fw">`, not an
+    // `.icon` wrapper, so the rule targets that element directly.
+    .fa-fw {
       color: var(--szefo-accent, var(--highlight-primary));
       font-size: 0.95em;
     }
   }
 
   // A full-width colour band under every flat-layout group title, drawn in
-  // that group's accent. It fades out toward the right and breathes slowly,
-  // so a glance separates the groups without shouting.
+  // that group's accent. It fades out toward the right, so a glance
+  // separates the groups without shouting. The band is still: motion on
+  // this page belongs to failure states only.
   .columns:not(.layout-vertical) > .group-title {
     position: relative;
     padding-block-end: 0.5rem;
@@ -292,14 +324,13 @@ $szefo-accents: (
       position: absolute;
       inset-inline: 0;
       inset-block-end: 0;
-      height: 2px;
+      height: 3px;
       border-radius: 999px;
       background: linear-gradient(
         90deg,
-        var(--szefo-accent, var(--highlight-primary)),
-        transparent 75%
+        var(--szefo-accent, var(--highlight-primary)) 0 60%,
+        transparent
       );
-      animation: szefo-band-pulse 4s ease-in-out infinite;
     }
   }
 
@@ -313,11 +344,12 @@ $szefo-accents: (
     box-shadow: none;
   }
 
-  // In the flat layout the base card draws no border at all, so a hover would
-  // light nothing around its edge. A transparent hairline keeps the outline
-  // ready to take the accent on every side.
+  // In the flat layout the base card draws no border at all. A faint hairline
+  // at rest tells the eye every tile is an object — and a link — before any
+  // hover; hover then takes the whole outline over in the accent, so all four
+  // sides light up.
   .columns:not(.layout-vertical) .card-wrapper > .card {
-    border: 1px solid transparent;
+    border: 1px solid var(--szefo-edge-soft);
   }
 
   // Collapse the doubled line between stacked tiles. Every tile pulls up by one
@@ -348,10 +380,16 @@ $szefo-accents: (
     inset-block-start: 0;
     inset-inline: 0;
     height: 3px;
-    background: var(--szefo-accent, var(--highlight-primary));
+    // The same accent language as the flat layout's band: solid at the left
+    // edge, fading out. Switching layout then feels like the same page, not
+    // a different site.
+    background: linear-gradient(
+      90deg,
+      var(--szefo-accent, var(--highlight-primary)) 0 60%,
+      transparent
+    );
     pointer-events: none;
     z-index: 1;
-    animation: szefo-band-pulse 4s ease-in-out infinite;
   }
 
   // When a group opens with a pair, the tab has to run across both halves, or
@@ -367,66 +405,39 @@ $szefo-accents: (
     inset-block-start: 0;
     inset-inline: 0;
     height: 3px;
-    background: var(--szefo-accent, var(--highlight-primary));
+    background: linear-gradient(
+      90deg,
+      var(--szefo-accent, var(--highlight-primary)) 0 60%,
+      transparent
+    );
     pointer-events: none;
     z-index: 1;
-    animation: szefo-band-pulse 4s ease-in-out infinite;
+  }
+
+  // A leading half must not fade on its own: two fading halves read as two
+  // broken lines. Keeping the leading half solid lets the pair's tab run as
+  // one continuous line that fades once, across the trailing half.
+  .layout-vertical .column > div:first-of-type.pair > .card-wrapper::before {
+    background: linear-gradient(
+      90deg,
+      var(--szefo-accent, var(--highlight-primary)) 0 100%
+    );
   }
 
   // --- card interaction ------------------------------------------------------
-  // Hovering must light the whole tile up, not just recolour its name: the
-  // surface takes the section accent, a glow blooms underneath it, the icon
-  // answers in the same colour, and a highlighter band sweeps across the tile
-  // the way a marker would mark a page. Pressing the tile depresses it and
-  // flashes deeper in the accent, so a click feels real. The rules are
-  // layout-agnostic, so the boxed layout and the flat grid behave identically.
+  // Hovering lights the tile's edge and name in the section accent and nothing
+  // more: no background tint, no sweep, no glow. The feedback stays on the
+  // boundary of the tile so the grid never flickers under the pointer. The
+  // rules are layout-agnostic, so the boxed layout and the flat grid behave
+  // identically.
   #main-section .card-wrapper > .card {
     transition:
       transform 90ms ease,
-      background-color 140ms ease,
-      border-color 140ms ease,
-      box-shadow 160ms ease;
+      border-color 140ms ease;
   }
 
   #main-section .card-wrapper:hover > .card {
-    background-color: color-mix(
-      in srgb,
-      var(--szefo-accent, var(--highlight-primary)) 8%,
-      var(--card-background)
-    );
     border-color: var(--szefo-accent, var(--highlight-primary));
-    box-shadow: 0 10px 28px -12px
-      color-mix(
-        in srgb,
-        var(--szefo-accent, var(--highlight-primary)) 50%,
-        transparent
-      );
-    background-image: linear-gradient(
-      100deg,
-      transparent 0%,
-      color-mix(
-          in srgb,
-          var(--szefo-accent, var(--highlight-primary)) 15%,
-          transparent
-        )
-        42%,
-      color-mix(
-          in srgb,
-          var(--szefo-accent, var(--highlight-primary)) 24%,
-          transparent
-        )
-        50%,
-      color-mix(
-          in srgb,
-          var(--szefo-accent, var(--highlight-primary)) 15%,
-          transparent
-        )
-        58%,
-      transparent 100%
-    );
-    background-size: 300% 100%;
-    background-repeat: no-repeat;
-    animation: szefo-highlighter 750ms ease-out forwards;
   }
 
   // Inside the group box a lift would tear the seams; the glow and the sweep
@@ -479,7 +490,6 @@ $szefo-accents: (
 
   #main-section .card-wrapper:hover .card-icon {
     color: var(--szefo-accent, var(--highlight-primary));
-    transform: translateY(-50%) scale(1.12);
   }
 
   .card .title {
@@ -495,6 +505,9 @@ $szefo-accents: (
 
   .card .subtitle {
     color: var(--text-subtitle);
+    // IPs, temperatures and port counts line up column to column instead of
+    // jumping between digits of different widths.
+    font-variant-numeric: tabular-nums;
   }
 
   // --- fluid card type ------------------------------------------------------
@@ -526,14 +539,98 @@ $szefo-accents: (
     font-size: clamp(0.72rem, 11cqi, 0.85rem);
   }
 
+  // A fixed --card-height made a too-tall body overflow its box in both
+  // directions: the title escaped above the card onto the neighbour (the
+  // Netgear tile's port grid triggered this). Every tile grows to fit its
+  // content instead, with the standard height as the floor.
+  #main-section .card-content {
+    height: auto;
+    min-height: var(--card-height);
+  }
+
   // --- badges as tonal pills ------------------------------------------------
   .card-badges .badge {
     border-radius: 999px;
     font-weight: 600;
   }
 
+  // Quick links ride along on a tile as secondary navigation. They take the
+  // same tonal pill treatment as badges, so an unlabeled chip never reads
+  // as an error state beside the status vocabulary.
+  .card-lane .quicklinks {
+    opacity: 0.75;
+
+    a {
+      display: inline-block;
+      padding: 0.08rem 0.55rem;
+      border-radius: 999px;
+      background-color: var(--highlight-hover);
+      color: var(--text-subtitle);
+      text-decoration: none;
+    }
+
+    a:hover {
+      opacity: 1;
+    }
+  }
+
   .card-aside .status {
     font-weight: 500;
+  }
+
+  // Richer labels — block rates, versions — keep their words everywhere.
+  // Full-width tiles carry their reachability words at every viewport, so
+  // the state never rests on colour or shape alone. Only the pair halves
+  // collapse to the shape-coded dot: a half tile cannot afford the extra
+  // words beside its title.
+  .pair .card-aside .status.online,
+  .pair .card-aside .status.offline {
+    gap: 0;
+    font-size: 0;
+
+    &::before {
+      width: 9px;
+      height: 9px;
+    }
+  }
+
+  .card-aside .status.offline::before {
+    animation: szefo-offline-halo 2.4s ease-in-out infinite;
+  }
+
+  // Shape-coded dots keep the states readable in grayscale and for
+  // colour-blind eyes: offline is a ring, warning a diamond, unknown
+  // hollow. Filled circles remain for the healthy states.
+  .card-aside .status.offline::before {
+    background-color: transparent;
+    border: 2px solid var(--status-color);
+  }
+
+  .card-aside .status.warning::before {
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+
+  .card-aside .status.unknown::before {
+    background-color: transparent;
+    border: 1.5px solid var(--status-color);
+    box-shadow: none;
+  }
+
+  // Pull the collapsed status dot toward its own tile so it reads as part of
+  // the tile instead of a stray mark in the seam between pair halves.
+  .pair .card-aside {
+    margin-inline-start: 0.25rem;
+  }
+
+  // On touch devices the collapsed words leave the dot as the only state
+  // cue, so it gets a larger drawn size there.
+  @media (pointer: coarse) {
+    .pair .card-aside .status.online::before,
+    .pair .card-aside .status.offline::before {
+      width: 11px;
+      height: 11px;
+    }
   }
 
   // --- failure state --------------------------------------------------------
@@ -623,12 +720,6 @@ $szefo-accents: (
     white-space: nowrap;
   }
 
-  // A half-width tile has no room for a spelled-out state. Keep the coloured
-  // dot, which carries the same meaning at a fraction of the width.
-  .pair .card-aside .status {
-    font-size: 0;
-  }
-
   // --- paired half tiles in the flat layout ---------------------------------
   // The pair contract is the same in both layouts: consecutive `.pair` items
   // form one unit. In the flat grid a pair unit takes a single `is-N` cell and
@@ -643,7 +734,7 @@ $szefo-accents: (
   // The fused halves cast no shadow. Two touching cards would overlap their
   // shadows into a dark band along the seam, and the boxed layout already
   // reads a pair as one shadowless box, so the flat pair follows suit. The
-  // hover glow still lifts the tile when it matters.
+  // hover accent edge still marks the tile when it matters.
   .columns:not(.layout-vertical) > .column.pair > .card-wrapper > .card {
     box-shadow: none;
   }
@@ -752,29 +843,13 @@ $szefo-accents: (
       transition: none;
     }
 
-    #main-section .card-wrapper:hover .card-icon {
-      transform: translateY(-50%);
-    }
-
-    // The sweep and the press become static tint instead of motion.
-    #main-section .card-wrapper:hover > .card {
-      animation: none;
-      background-image: none;
-    }
-
     #main-section .card-wrapper:has(.card-link:active) > .card {
       transform: none;
     }
 
-    // The group bands and section tabs breathe by default. Reduce them to a
-    // steady line: the colour stays, the motion goes.
-    .columns:not(.layout-vertical) > .group-title::after,
-    .layout-vertical .column > div:first-of-type > .card-wrapper::before,
-    .layout-vertical
-      .column
-      > div:first-of-type.pair
-      + div
-      > .card-wrapper::before {
+    // The only ambient motion left on the page is the offline halo. Reduce
+    // it to a steady ring: the colour stays, the motion goes.
+    .card-aside .status.offline::before {
       animation: none;
     }
   }
