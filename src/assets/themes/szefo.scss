@@ -670,13 +670,11 @@ $szefo-accents: (
     }
   }
 
-  // A half-width tile keeps a smaller icon lane than a full tile, but not a
-  // token one: the glyph has to stay readable beside the larger paired type.
-  // 32px reclaims most of the lane while holding the glyph near two thirds of
-  // the full-tile size. The rule is layout-agnostic: a `.pair` tile is the
-  // same shape in both layouts.
+  // Paired tiles carry the same icon lane as full tiles so every glyph reads
+  // at one size across the dashboard. The tighter padding and gap keep the
+  // text block as wide as it can be; long labels ellipsis rather than wrap.
+  // The rule is layout-agnostic: a `.pair` tile is the same shape in both layouts.
   .pair > .card-wrapper > .card {
-    --card-icon-size: 32px;
     --card-pad: 0.55rem;
     --card-pad-block: 0.6rem;
     --card-text-start: calc(var(--card-pad) + var(--card-icon-size) + 0.35rem);
