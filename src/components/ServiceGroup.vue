@@ -1,10 +1,6 @@
 <template>
   <!-- Vertical layout: Group container wrapper -->
-  <div
-    v-if="isVertical"
-    :class="['column', columnClass]"
-    :style="accentStyle"
-  >
+  <div v-if="isVertical" :class="['column', columnClass]" :style="accentStyle">
     <GroupHeader v-if="group.name" :group="group" class="group-title" />
     <Service
       v-for="(item, index) in group.items"
@@ -21,6 +17,7 @@
       v-if="group.name"
       :key="`header-${groupIndex}`"
       :group="group"
+      :style="accentStyle"
       class="column is-full group-title"
     />
     <Service

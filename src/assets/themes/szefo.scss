@@ -39,6 +39,18 @@ $szefo-accents: (
   }
 }
 
+// A slow breath for the group colour bands and tabs. Subtle enough to read
+// as a living underline, not a blinking light.
+@keyframes szefo-band-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Tokens
 // ---------------------------------------------------------------------------
@@ -241,6 +253,16 @@ $szefo-accents: (
     }
   }
 
+  // The flat layout has no column per group, so the cycle walks the group
+  // titles instead. `nth-of-type` counts only the h2 siblings, which are
+  // exactly the groups, in config order, so both layouts paint the same
+  // group the same colour.
+  @each $index, $accent in $szefo-accents {
+    .columns:not(.layout-vertical) > .group-title:nth-of-type(7n + #{$index}) {
+      --szefo-accent: #{$accent};
+    }
+  }
+
   .group-title {
     display: flex;
     align-items: center;
@@ -255,6 +277,29 @@ $szefo-accents: (
     .icon {
       color: var(--szefo-accent, var(--highlight-primary));
       font-size: 0.95em;
+    }
+  }
+
+  // A full-width colour band under every flat-layout group title, drawn in
+  // that group's accent. It fades out toward the right and breathes slowly,
+  // so a glance separates the groups without shouting.
+  .columns:not(.layout-vertical) > .group-title {
+    position: relative;
+    padding-block-end: 0.5rem;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        var(--szefo-accent, var(--highlight-primary)),
+        transparent 75%
+      );
+      animation: szefo-band-pulse 4s ease-in-out infinite;
     }
   }
 
@@ -306,6 +351,7 @@ $szefo-accents: (
     background: var(--szefo-accent, var(--highlight-primary));
     pointer-events: none;
     z-index: 1;
+    animation: szefo-band-pulse 4s ease-in-out infinite;
   }
 
   // When a group opens with a pair, the tab has to run across both halves, or
@@ -324,6 +370,7 @@ $szefo-accents: (
     background: var(--szefo-accent, var(--highlight-primary));
     pointer-events: none;
     z-index: 1;
+    animation: szefo-band-pulse 4s ease-in-out infinite;
   }
 
   // --- card interaction ------------------------------------------------------
@@ -451,8 +498,8 @@ $szefo-accents: (
   }
 
   // --- fluid card type ------------------------------------------------------
-  // Tiles narrow as the viewport shrinks, and pairs are always half width in
-  // both layouts. Scaling the type with the tile's own width keeps labels
+  // Tiles narrow as the viewport shrinks, and paired half tiles are always
+  // half width. Scaling the type with the tile's own width keeps labels
   // readable instead of cutting them off at the first sign of overflow. The
   // clamps hold the normal sizes on wide tiles, so only narrow ones shrink.
   #main-section .card .card-body {
@@ -467,25 +514,15 @@ $szefo-accents: (
     font-size: clamp(0.66rem, 7.8cqi, 0.9rem);
   }
 
-  // Half tiles get a louder voice than the generic clamp gives them. The
-  // floor sits near the full-tile size and the cap matches it, so paired
-  // titles read at almost the same size as full ones. Longest labels still
-  // ellipsis instead of wrapping, and the subtitle keeps its own line.
-  #main-section .layout-vertical .column > .pair .card-body > .title,
-  #main-section
-    .columns:not(.layout-vertical)
-    > .column.pair
-    .card-body
-    > .title {
+  // Half tiles are always narrow, in either layout, so only they get the
+  // louder voice. The floor sits near the full-tile size and the cap matches
+  // it, so paired titles read at almost the same size as full ones. Longest
+  // labels still ellipsis instead of wrapping, and the subtitle keeps its line.
+  #main-section .pair .card-body > .title {
     font-size: clamp(1rem, 15cqi, 1.1rem);
   }
 
-  #main-section .layout-vertical .column > .pair .card-body > .subtitle,
-  #main-section
-    .columns:not(.layout-vertical)
-    > .column.pair
-    .card-body
-    > .subtitle {
+  #main-section .pair .card-body > .subtitle {
     font-size: clamp(0.72rem, 11cqi, 0.85rem);
   }
 
@@ -538,8 +575,9 @@ $szefo-accents: (
 
   // A half-width tile has no room for the full icon lane. Shrinking the lane
   // and tightening its gaps reclaims roughly 16px of text width per tile,
-  // which the larger paired type below spends on bigger lettering.
-  .layout-vertical .column > .pair > .card-wrapper > .card {
+  // which the larger paired type spends on bigger lettering. The rule is
+  // layout-agnostic: a `.pair` tile is the same shape in both layouts.
+  .pair > .card-wrapper > .card {
     --card-icon-size: 24px;
     --card-pad: 0.55rem;
     --card-pad-block: 0.6rem;
@@ -576,9 +614,10 @@ $szefo-accents: (
   }
 
   // Narrow tiles cannot carry a long title or subtitle. Truncate rather than
-  // wrap, so paired rows keep one line height and stay aligned.
-  .layout-vertical .column > .pair .card-body > .title,
-  .layout-vertical .column > .pair .card-body > .subtitle {
+  // wrap, so paired rows keep one line height and stay aligned. Layout-
+  // agnostic: every `.pair` tile is narrow in both layouts.
+  .pair .card-body > .title,
+  .pair .card-body > .subtitle {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -586,34 +625,68 @@ $szefo-accents: (
 
   // A half-width tile has no room for a spelled-out state. Keep the coloured
   // dot, which carries the same meaning at a fraction of the width.
-  .layout-vertical .column > .pair .card-aside .status {
+  .pair .card-aside .status {
     font-size: 0;
   }
 
-  // The flat layout keeps the pair contract too: two half-width tiles side by
-  // side, compact like their boxed siblings. Cards stay separate there, so no
-  // seam geometry is needed.
+  // --- paired half tiles in the flat layout ---------------------------------
+  // The pair contract is the same in both layouts: consecutive `.pair` items
+  // form one unit. In the flat grid a pair unit takes a single `is-N` cell and
+  // splits it into two halves, so `--homer-columns` decides the half width and
+  // both layouts keep the same proportions. The halves touch: the facing
+  // gutter is removed and the facing corners square up, so the pair reads as
+  // one connected unit instead of two neighbours.
   .columns:not(.layout-vertical) > .column.pair {
-    flex: 0 0 50%;
-    max-width: 50%;
+    flex: 0 0 calc(50% / var(--homer-columns, 3));
   }
 
+  // The fused halves cast no shadow. Two touching cards would overlap their
+  // shadows into a dark band along the seam, and the boxed layout already
+  // reads a pair as one shadowless box, so the flat pair follows suit. The
+  // hover glow still lifts the tile when it matters.
   .columns:not(.layout-vertical) > .column.pair > .card-wrapper > .card {
-    --card-icon-size: 24px;
-    --card-pad: 0.55rem;
-    --card-pad-block: 0.6rem;
-    --card-text-start: calc(var(--card-pad) + var(--card-icon-size) + 0.35rem);
+    box-shadow: none;
   }
 
-  .columns:not(.layout-vertical) > .column.pair .card-body > .title,
-  .columns:not(.layout-vertical) > .column.pair .card-body > .subtitle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  // Columns carry a 12px gutter on every side. Removing only the facing edges
+  // of a pair closes the distance between the halves without shifting any
+  // other tile off the grid.
+  .columns:not(.layout-vertical) > .pair:has(+ .pair) {
+    padding-inline-end: 0;
   }
 
-  .columns:not(.layout-vertical) > .column.pair .card-aside .status {
-    font-size: 0;
+  .columns:not(.layout-vertical) > .pair + .pair {
+    padding-inline-start: 0;
+  }
+
+  // Square the facing corners so the halves read as one unit; the outer
+  // corners stay rounded, so the pair still matches the tiles beside it.
+  .columns:not(.layout-vertical) > .pair:has(+ .pair) > .card-wrapper > .card {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .columns:not(.layout-vertical) > .pair + .pair > .card-wrapper > .card {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  // Phones stack the grid, but a pair is the exception. Two half-width columns
+  // keep every pair together exactly as the desktop layout pairs it, while
+  // every other tile and group title spans the full width.
+  @media screen and (max-width: 768px) {
+    .columns:not(.layout-vertical) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      > .column {
+        inline-size: auto;
+      }
+
+      > .column:not(.pair),
+      > .group-title {
+        grid-column: 1 / -1;
+      }
+    }
   }
 
   // --- cascade flow ---------------------------------------------------------
@@ -691,6 +764,18 @@ $szefo-accents: (
 
     #main-section .card-wrapper:has(.card-link:active) > .card {
       transform: none;
+    }
+
+    // The group bands and section tabs breathe by default. Reduce them to a
+    // steady line: the colour stays, the motion goes.
+    .columns:not(.layout-vertical) > .group-title::after,
+    .layout-vertical .column > div:first-of-type > .card-wrapper::before,
+    .layout-vertical
+      .column
+      > div:first-of-type.pair
+      + div
+      > .card-wrapper::before {
+      animation: none;
     }
   }
 }
