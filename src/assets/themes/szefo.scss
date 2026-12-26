@@ -801,10 +801,12 @@ $szefo-accents: (
 
   // Waterfox splits a tile's own layout across the column fragments even
   // though its group box is atomic, so one tile lands stretched with its
-  // label clipped. Marking the wrapper itself unfragmentable stops the
+  // label clipped, then keeps the stale box while centering its icon.
+  // Marking the wrapper and the card themselves unfragmentable stops the
   // split; the column-level rule above keeps the box atomic too.
   .layout-vertical .column > div > .card-wrapper,
-  .layout-vertical .column > .pair > .card-wrapper {
+  .layout-vertical .column > .pair > .card-wrapper,
+  .layout-vertical .column .card {
     break-inside: avoid;
   }
 
