@@ -1,5 +1,5 @@
 <template>
-  <Generic :item="item" :badges="[connectionBadge()]">
+  <Generic :item="item">
     <template #subtitle>
       <div class="netgear-layout">
         <div class="netgear-grid">
@@ -60,7 +60,7 @@
 import Generic from "./Generic.vue";
 import service from "@/mixins/service.js";
 
-// card-contract: off fetch -- the toggle lives on the lighttpd-proxied /netgear/api route (127.0.0.1:8765), outside the item endpoint that serves status.json
+// card-contract: off fetch errors -- the toggle lives on the lighttpd-proxied /netgear/api route (127.0.0.1:8765), outside the item endpoint that serves status.json; every port dot already shows UNKNOWN on failure, so no connection badge is shown
 export default {
   name: "Netgear",
   mixins: [service],
